@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Degen Drift — Solana Edition</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0b0d14;
+    color: #f3f5f9;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid #1f263b;
+    background: #0e111b;
+    gap: 10px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #161b2c;
+    border: 1px solid #2f3a59;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+  }
+  .brand-text {
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: -0.2px;
+    background: linear-gradient(90deg, #b373ff 0%, #14f195 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    background: #151b2b;
+    border: 1px solid rgba(20, 241, 149, 0.38);
+    color: #e6fff4;
+    padding: 8px 14px;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(20, 241, 149, 0.12), 0 2px 6px rgba(0, 0, 0, 0.35);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .wallet-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #b57aff;
+    background: linear-gradient(135deg, #8838f5 0%, #9945ff 100%);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.15px;
+    padding: 8px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(153, 69, 255, 0.36);
+    transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.12s ease;
+  }
+  .wallet-btn:hover {
+    filter: brightness(1.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(153, 69, 255, 0.5);
+  }
+  .wallet-btn:active {
+    transform: translateY(1px);
+    filter: brightness(0.96);
+  }
+  @media (max-width: 440px) {
+    header { padding: 8px 10px; gap: 6px; }
+    .brand, .bal, .wallet-btn { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+    .brand-text { font-size: 13px; }
+  }
+  .stage {
+    position: relative;
+    flex: 1;
+    background: radial-gradient(circle at 50% 42%, #151929 0%, #0b0d14 78%);
+    overflow: hidden;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hud-top {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(16, 19, 30, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid #28304a;
+    border-radius: 14px;
+    padding: 6px 18px;
+    text-align: center;
+    pointer-events: none;
+    min-width: 158px;
+  }
+  .mult {
+    font-size: 26px;
+    font-weight: 900;
+    color: #14f195;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .payout {
+    font-size: 12px;
+    font-weight: 700;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+  }
+  .banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(16, 19, 30, 0.96);
+    border: 2px solid #28304a;
+    border-radius: 16px;
+    padding: 16px 24px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    display: none;
+    min-width: 230px;
+    pointer-events: none;
+  }
+  .banner.show { display: block; }
+  .banner.win { border-color: #14f195; }
+  .banner.lose { border-color: #ff4d6d; }
+  .banner h2 { margin: 0 0 4px; font-size: 22px; }
+  .banner.win h2 { color: #14f195; }
+  .banner.lose h2 { color: #ff4d6d; }
+  .banner p { margin: 0; font-size: 14px; color: #cbd5e1; font-weight: 600; }
+  .zone-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 10, 18, 0.72);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 20;
+  }
+  .zone-modal.show { display: flex; }
+  .zone-card {
+    width: 100%;
+    max-width: 310px;
+    background: #121624;
+    border: 2px solid #14f195;
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    text-align: center;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  }
+  .zone-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: #07130e;
+    background: #14f195;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .zone-mult {
+    font-size: 34px;
+    font-weight: 900;
+    color: #14f195;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .zone-sub {
+    margin: 4px 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+  .zone-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .zone-btn {
+    width: 100%;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .zone-btn.cashout {
+    background: linear-gradient(90deg, #10d884 0%, #14f195 100%);
+    color: #07130e;
+  }
+  .zone-btn.cont {
+    background: linear-gradient(90deg, #8838f5 0%, #9945ff 100%);
+    color: #ffffff;
+  }
+  .zone-risk {
+    margin-top: 9px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11.5px;
+    color: #94a3b8;
+    background: rgba(16, 19, 30, 0.85);
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid #262e45;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  footer {
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: #10131e;
+    border-top: 1px solid #1e2436;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .wager-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wager-row label { font-size: 13px; font-weight: 700; color: #94a3b8; white-space: nowrap; }
+  .wager-row input {
+    width: 88px;
+    padding: 8px 10px;
+    font-size: 15px;
+    font-weight: 700;
+    border: 1px solid #2b344d;
+    border-radius: 10px;
+    color: #f3f5f9;
+    background: #171c2b;
+    font-variant-numeric: tabular-nums;
+  }
+  .presets { display: flex; gap: 6px; flex: 1; justify-content: flex-end; }
+  .presets button {
+    border: 1px solid #2b344d;
+    background: #171c2b;
+    color: #e2e8f0;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .presets button:active { background: rgba(153, 69, 255, 0.25); border-color: #9945ff; }
+  .action-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    color: #ffffff;
+    background: linear-gradient(90deg, #8838f5 0%, #9945ff 100%);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.2px;
+  }
+  .action-btn.cashout {
+    background: linear-gradient(90deg, #10d884 0%, #14f195 100%);
+    color: #07130e;
+  }
+  .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-text">Degen Drift</span></div>
+    <div class="bal" id="balanceDisplay">10.00 SOL (Demo)</div>
+    <button type="button" class="wallet-btn" id="walletBtn">Connect Wallet</button>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="game"></canvas>
+    <div class="hud-top">
+      <div class="mult" id="multDisplay">0.00x</div>
+      <div class="payout" id="payoutDisplay">Payout: 0.00 SOL</div>
+    </div>
+    <div class="banner" id="banner">
+      <h2 id="bannerTitle">CASHED OUT</h2>
+      <p id="bannerSub">+0.00 SOL</p>
+    </div>
+    <div class="zone-modal" id="zoneModal">
+      <div class="zone-card">
+        <div class="zone-badge" id="zoneBadge">CASHOUT ZONE #1</div>
+        <div class="zone-mult" id="zoneMult">1.80x</div>
+        <div class="zone-sub" id="zoneSub">Lock in 0.18 SOL (+0.08 SOL)</div>
+        <div class="zone-actions">
+          <button type="button" class="zone-btn cashout" id="zoneCashoutBtn">CASH OUT (0.18 SOL)</button>
+          <button type="button" class="zone-btn cont" id="zoneContinueBtn">CONTINUE TO NEXT ZONE</button>
+        </div>
+        <div class="zone-risk">Wipe out before the next green zone and you lose your wager.</div>
+      </div>
+    </div>
+    <div class="hint" id="hint">Hold to drift right · Release to drift left · Reach green zones to cash out</div>
+  </div>
+
+  <footer>
+    <div class="wager-row">
+      <label for="wagerInput">Wager (SOL)</label>
+      <input id="wagerInput" type="number" min="0.01" step="0.05" value="0.10" />
+      <div class="presets">
+        <button type="button" data-amt="0.05">0.05</button>
+        <button type="button" data-amt="0.10">0.1</button>
+        <button type="button" data-amt="0.50">0.5</button>
+        <button type="button" data-amt="1.00">1</button>
+      </div>
+    </div>
+    <button class="action-btn" id="actionBtn">START RUN (0.10 SOL)</button>
+  </footer>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const balanceDisplay = document.getElementById('balanceDisplay');
+  const multDisplay = document.getElementById('multDisplay');
+  const payoutDisplay = document.getElementById('payoutDisplay');
+  const wagerInput = document.getElementById('wagerInput');
+  const actionBtn = document.getElementById('actionBtn');
+  const walletBtn = document.getElementById('walletBtn');
+  const banner = document.getElementById('banner');
+  const bannerTitle = document.getElementById('bannerTitle');
+  const bannerSub = document.getElementById('bannerSub');
+  const zoneModal = document.getElementById('zoneModal');
+  const zoneBadge = document.getElementById('zoneBadge');
+  const zoneMult = document.getElementById('zoneMult');
+  const zoneSub = document.getElementById('zoneSub');
+  const zoneCashoutBtn = document.getElementById('zoneCashoutBtn');
+  const zoneContinueBtn = document.getElementById('zoneContinueBtn');
+
+  // --- Minimal Wallet / Demo Balance State ---
+  let balance = 10.0;
+  let walletPubkey = null;
+
+  function updateBalanceUI() {
+    const tag = walletPubkey ? walletPubkey.slice(0, 4) + '..' + walletPubkey.slice(-4) : 'Demo';
+    balanceDisplay.textContent = `${balance.toFixed(2)} SOL (${tag})`;
+  }
+
+  walletBtn.addEventListener('click', async () => {
+    const provider = window.phantom?.solana || (window.solana?.isPhantom ? window.solana : null) || window.solflare;
+    if (!provider) {
+      alert('No Phantom or Solflare wallet detected in this browser. Continuing in Demo SOL mode.');
+      return;
+    }
+    try {
+      const resp = await provider.connect();
+      walletPubkey = (resp?.publicKey || provider.publicKey)?.toString() || null;
+      walletBtn.textContent = walletPubkey ? 'Connected' : 'Connect Wallet';
+      updateBalanceUI();
+    } catch (_) {
+      // User dismissed wallet prompt
+    }
+  });
+
+  // --- Drift Boss Isometric Camera + True Drift Physics + Solana Theme ---
+  // Orthographic 3D isometric projection: 30-35 deg tilt (ISO_Y_SQUASH = 0.58), 45 deg diagonal axes.
+  // No-tap drifts along -45 deg (30 deg up-left on screen); hold drifts along +45 deg (30 deg up-right).
+  const DRIFT_ANGLE = Math.PI / 4; // exact 45 deg world axis -> 90 deg squared corners
+  const INV_SQRT2 = Math.SQRT1_2;
+  const ISO_Y_SQUASH = 0.58;       // ~35 deg elevation tilt -> 30 deg isometric diagonals
+  const ROAD_HALF_WIDTH_START = 56;
+  const ROAD_HALF_WIDTH_MIN = 36;
+  const ROAD_DEPTH = 26;           // thick 3D vertical cliff wall on drop edges
+  const BASE_SPEED = 215;
+  // Early speed ramp only: +10% at 1x, +9% at 2x, tapering down (+6% at 3x, +4% at 4x, +3% at 5x) and CAPPED flat from 5x onward
+  // Holds at ~1.36x base speed so 5x, 10x, and 20x multipliers feel genuinely achievable & addictive
+  function speedBumpPctForMilestone(m) {
+    if (m === 1) return 10;
+    if (m === 2) return 9;
+    if (m === 3) return 6;
+    if (m === 4) return 4;
+    if (m === 5) return 3;
+    return 0;
+  }
+  function targetSpeedForMilestone(tier) {
+    let mult = 1.0;
+    const cappedTier = Math.min(tier, 5);
+    for (let m = 1; m <= cappedTier; m++) {
+      mult *= (1 + speedBumpPctForMilestone(m) / 100);
+    }
+    return BASE_SPEED * mult;
+  }
+
+  let state = 'idle'; // 'idle' | 'running' | 'zone_pause' | 'won' | 'lost'
+  const MULT_PER_PX = 0.00099;
+  let trackDistFromStart = 0;
+  let zoneDistAccum = 0;
+  let firstZoneThresholdMult = 1.0;
+  let nextZoneDist = 1140;
+  let firstZoneSpawned = false;
+  let zonesCleared = 0;
+  let activeZoneSeg = null;
+  let holding = false;
+  let activePointers = new Set();
+  let keyHeld = false;
+
+  let currentWager = 0.1;
+  let multiplier = 0.0;
+  let distance = 0;
+  let runElapsed = 0;
+  let postZoneDistance = 0;
+  let firstZoneReached = false;
+  let speedTier = 0;
+  let speed = BASE_SPEED;
+  let targetSpeed = BASE_SPEED;
+
+  // Segments: [{ ax, ay, bx, by, dir, len, halfW, isStart }]
+  let segments = [];
+  let popups = [];     // [{ x, y, text, life }]
+  let skids = [];      // [{ lx, ly, rx, ry }] continuous dual rear-tire skid trail
+  let smoke = [];      // [{ x, y, z, vx, vy, vz, r, life, maxLife }] drift tire smoke
+  let genX = 0;
+  let genY = 0;
+  let genDir = -1;
+  let segCounter = 0;
+  let patternQueue = []; // queued set-piece segments: [{ len, halfW }]
+  let lastPattern = "";
+  let prevRunFirstPattern = "";
+  let isFirstPatternOfRun = true;
+  let patternsSinceSwitchback = 2;
+  let runSeed = 0;
+  let runCounter = 0;
+  let runRng = Math.random;
+
+  function makeMulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function nextRunSeed() {
+    runCounter++;
+    if (window.crypto && window.crypto.getRandomValues) {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      return (buf[0] ^ (Date.now() & 0xffffffff) ^ Math.imul(runCounter, 2654435761)) >>> 0;
+    }
+    return ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) ^ Math.imul(runCounter, 2654435761)) >>> 0;
+  }
+  let runProfile = {
+    startHalfW: ROAD_HALF_WIDTH_START,
+    minHalfW: ROAD_HALF_WIDTH_MIN,
+    corridorCenter: 0,
+    corridorHalf: 290,
+    patternWeights: null
+  };
+
+  // True drift physics: velocity vector (vx, vy) carries lateral slide momentum around corners
+  // while noseAngle snaps rapidly into a crisp drift slip angle (just like Drift Boss!).
+  let car = {
+    x: 0,
+    y: 0,
+    vx: -BASE_SPEED * INV_SQRT2,
+    vy: BASE_SPEED * INV_SQRT2,
+    noseAngle: -DRIFT_ANGLE, // snappy visual heading with drift slip offset
+    z: 0,
+    vz: 0,
+    fallScale: 1
+  };
+  let cam = { x: 0, y: 0 };
+  let lastTime = 0;
+  let skidAccum = 0;
+  let smokeAccum = 0;
+
+  let lastMultText = '';
+  let lastPayText = '';
+  let lastBtnText = '';
+
+  function syncHoldState() {
+    holding = (state === 'running') && (activePointers.size > 0 || keyHeld);
+  }
+
+  function difficultyAtY(y) {
+    return 1 - Math.exp(-Math.max(0, y) / 3600);
+  }
+
+  function lateGameIntensity() {
+    // Continuously ramps from 0 at ~4.5x up to 1.0 at 20x so difficulty NEVER flattens past 5x or 7x
+    const estMult = trackDistFromStart * MULT_PER_PX;
+    return Math.min(1, Math.max(0, (estMult - 4.5) / 15.5));
+  }
+
+  function clampHalfW(hw) {
+    // 23px half-width (46px full deck) at deep high multipliers: razor-thin, unforgiving, yet drivable
+    return Math.max(23, Math.min(76, hw));
+  }
+
+  function baseHalfWidthAtY(y) {
+    const d = difficultyAtY(y);
+    const earlyW = runProfile.startHalfW - (runProfile.startHalfW - runProfile.minHalfW) * d;
+    const late = lateGameIntensity();
+    // Keep narrowing continuously from 5x through 20x (up to -11px half-width tighter)
+    return clampHalfW(earlyW - 11 * late);
+  }
+
+  function pushSegment(len, dir, customHalfW = null, isStart = false) {
+    const ax = genX;
+    const ay = genY;
+    const bx = ax + dir * len * INV_SQRT2;
+    const by = ay + len * INV_SQRT2;
+    const halfW = clampHalfW(customHalfW !== null ? customHalfW : baseHalfWidthAtY((ay + by) * 0.5));
+    let zone = null;
+    if (isStart) {
+      // Car starts 95px into the launch segment
+      trackDistFromStart = Math.max(0, len - 95);
+      zoneDistAccum = trackDistFromStart;
+    } else {
+      const segStartDist = trackDistFromStart;
+      trackDistFromStart += len;
+      zoneDistAccum += len;
+      // First green Cash-Out Zone ONLY spawns at or after this run's random threshold (1.0x–1.5x)
+      // +95px accounts for realistic inside-corner cutting so the car is always >= 1.00x on arrival
+      const minFirstZoneDist = (firstZoneThresholdMult / MULT_PER_PX) + 95;
+      const zLen = Math.min(60, Math.max(36, len * 0.48));
+      const zStart = Math.max(8, (len - zLen) * 0.5);
+      if (!firstZoneSpawned) {
+        if (segStartDist + zStart >= minFirstZoneDist && len >= 68) {
+          zone = { start: zStart, end: zStart + zLen, triggered: false };
+          firstZoneSpawned = true;
+          zoneDistAccum = 0;
+          // Subsequent green zones spawn continuously with no cap
+          nextZoneDist = randRange(720, 1220);
+        }
+      } else if (zoneDistAccum >= nextZoneDist && len >= 68) {
+        zone = { start: zStart, end: zStart + zLen, triggered: false };
+        zoneDistAccum = 0;
+        nextZoneDist = randRange(720, 1220);
+      }
+    }
+    segments.push({ ax, ay, bx, by, dir, len, halfW, isStart, zone });
+    genX = bx;
+    genY = by;
+    segCounter++;
+  }
+
+  function randRange(a, b) {
+    return a + runRng() * (b - a);
+  }
+
+  function expectedSpeedAtDist(distPx) {
+    const estTier = Math.max(0, Math.floor(distPx * MULT_PER_PX));
+    return targetSpeedForMilestone(estTier);
+  }
+
+  function pickNextPattern(late) {
+    // Deliberate, well-spaced switchback sections (cooldown of at least 4 normal complexes between them -> ~2-3 across a 10x-20x run, never clustered)
+    const canSwitchback = patternsSinceSwitchback >= 4 && trackDistFromStart * MULT_PER_PX >= 1.6;
+    if (canSwitchback && runRng() < (0.45 + 0.25 * late)) {
+      patternsSinceSwitchback = 0;
+      lastPattern = "switchback_chicane";
+      return "switchback_chicane";
+    }
+    patternsSinceSwitchback++;
+    const patterns = [
+      "sweeping_bend_pair",
+      "apex_double_turn",
+      "rhythmic_s_complex",
+      "pinch_apex_bend",
+      "offset_racing_line"
+    ];
+    // Never repeat the same racing complex back-to-back, and never repeat the previous run's opening complex
+    const blocked = isFirstPatternOfRun ? prevRunFirstPattern : lastPattern;
+    const candidates = patterns.filter(name => name !== blocked);
+    const weights = candidates.map(name => {
+      let base = (runProfile.patternWeights && runProfile.patternWeights[name]) || 1.0;
+      if (name === "pinch_apex_bend" || name === "apex_double_turn") base *= (1.0 + 1.1 * late);
+      else if (name === "rhythmic_s_complex") base *= (1.0 + 0.5 * late);
+      else if (name === "sweeping_bend_pair") base *= Math.max(0.45, 1.1 - 0.55 * late);
+      return base;
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = runRng() * total;
+    let chosen = candidates[candidates.length - 1];
+    for (let i = 0; i < candidates.length; i++) {
+      r -= weights[i];
+      if (r <= 0) {
+        chosen = candidates[i];
+        break;
+      }
+    }
+    if (isFirstPatternOfRun) {
+      prevRunFirstPattern = chosen;
+      isFirstPatternOfRun = false;
+    }
+    lastPattern = chosen;
+    return chosen;
+  }
+
+  function enqueueNextPattern() {
+    const late = lateGameIntensity();
+    const spd = expectedSpeedAtDist(trackDistFromStart);
+    // Natural racing-line timing:
+    // - Brief straights: strictly ~1.0s to 1.85s of driving time (never >2.0s)
+    // - Demanding bends: crisp 0.45s to 0.85s turns, max 1-3 bends between straights (zero switchback spam)
+    const straightLen = (minSec, maxSec) => Math.min(spd * 1.92, Math.max(spd * 1.0, spd * randRange(minSec, maxSec)));
+    const bendLen = (minSec, maxSec) => Math.max(88, Math.min(spd * 0.90, spd * randRange(minSec, maxSec)));
+    const flareScale = Math.max(0.15, 1 - 0.85 * late);
+    const baseW = baseHalfWidthAtY(genY);
+    const pat = pickNextPattern(late);
+
+    if (pat === "switchback_chicane") {
+      // Deliberate, well-spaced switchback gauntlet: 1.1-1.55s lead-in straight -> 4 crisp rapid-fire alternating snaps
+      patternQueue.push({ len: straightLen(1.10, 1.55), halfW: clampHalfW(baseW + randRange(-1, 3) * flareScale) });
+      const sbW = clampHalfW(baseW - randRange(3, 7 + 2 * late));
+      for (let i = 0; i < 4; i++) {
+        patternQueue.push({
+          len: bendLen(0.38, 0.48),
+          halfW: clampHalfW(sbW + randRange(-2, 2))
+        });
+      }
+    } else if (pat === "sweeping_bend_pair") {
+      // Smooth 1.15-1.75s straight flowing into 2 clean sweeping bends (no spam)
+      patternQueue.push({ len: straightLen(1.15, 1.75), halfW: clampHalfW(baseW + randRange(0, 5) * flareScale) });
+      patternQueue.push({ len: bendLen(0.62, 0.84), halfW: clampHalfW(baseW - randRange(1, 5)) });
+      patternQueue.push({ len: bendLen(0.58, 0.80), halfW: clampHalfW(baseW - randRange(2, 6)) });
+    } else if (pat === "apex_double_turn") {
+      // 1.2-1.8s approach straight into a tight, punishing 2-turn apex chicane
+      patternQueue.push({ len: straightLen(1.20, 1.80), halfW: clampHalfW(baseW + randRange(-1, 4) * flareScale) });
+      const apexW = clampHalfW(baseW - randRange(4, 8 + 3 * late));
+      patternQueue.push({ len: bendLen(0.45, 0.60), halfW: apexW });
+      patternQueue.push({ len: bendLen(0.46, 0.62), halfW: apexW });
+    } else if (pat === "rhythmic_s_complex") {
+      // 1.05-1.6s straight into a balanced 3-bend S-complex with tightening tolerances
+      patternQueue.push({ len: straightLen(1.05, 1.60), halfW: clampHalfW(baseW + randRange(-2, 3) * flareScale) });
+      for (let i = 0; i < 3; i++) {
+        patternQueue.push({
+          len: bendLen(0.50, 0.72),
+          halfW: clampHalfW(baseW - randRange(2, 7 + 2 * late))
+        });
+      }
+    } else if (pat === "pinch_apex_bend") {
+      // 1.1-1.65s straight squeezing into a razor-tight pinch corner (down to 23px half-width at 10x-20x)
+      patternQueue.push({ len: straightLen(1.10, 1.65), halfW: clampHalfW(baseW) });
+      const pinchW = clampHalfW(Math.min(baseW - 4, 31 - 7 * late + runRng() * 3));
+      patternQueue.push({ len: bendLen(0.52, 0.74), halfW: pinchW });
+      patternQueue.push({ len: bendLen(0.48, 0.68), halfW: pinchW });
+    } else {
+      // offset_racing_line: 1.15-1.75s straight -> crisp single transition bend -> shifts corridor line
+      runProfile.corridorCenter = randRange(-160, 160);
+      patternQueue.push({ len: straightLen(1.15, 1.75), halfW: clampHalfW(baseW + randRange(-2, 4) * flareScale) });
+      patternQueue.push({ len: bendLen(0.50, 0.72), halfW: clampHalfW(baseW - randRange(3, 7)) });
+    }
+  }
+
+  function appendNextCorner() {
+    if (patternQueue.length === 0) enqueueNextPattern();
+    const spec = patternQueue.shift();
+    const spd = expectedSpeedAtDist(trackDistFromStart);
+    const minNav = Math.max(88, spd * 0.42);
+    let len = Math.max(minNav, Math.min(spd * 1.95, spec.len));
+
+    // Keep track inside this run's dynamic offset horizontal corridor
+    const minX = runProfile.corridorCenter - runProfile.corridorHalf;
+    const maxX = runProfile.corridorCenter + runProfile.corridorHalf;
+    const nextX = genX + genDir * len * INV_SQRT2;
+    if (genDir === 1 && nextX > maxX) {
+      len = Math.max(minNav, Math.abs((maxX - 18) - genX) / INV_SQRT2);
+    } else if (genDir === -1 && nextX < minX) {
+      len = Math.max(minNav, Math.abs((minX + 18) - genX) / INV_SQRT2);
+    }
+
+    pushSegment(len, genDir, spec.halfW, false);
+    genDir = -genDir;
+  }
+
+  function getRearTireWorldPositions(cx, cy, heading) {
+    // Heading 0 = +Y (straight up), +PI/4 = +45 deg, -PI/4 = -45 deg
+    const fx = Math.sin(heading);
+    const fy = Math.cos(heading);
+    const rx = fy;   // right perpendicular
+    const ry = -fx;
+    const rearOffset = -12;
+    const trackHalf = 7.2;
+    const bx = cx + fx * rearOffset;
+    const by = cy + fy * rearOffset;
+    return {
+      lx: bx - rx * trackHalf,
+      ly: by - ry * trackHalf,
+      rx: bx + rx * trackHalf,
+      ry: by + ry * trackHalf
+    };
+  }
+
+  function resetTrack() {
+    segments = [];
+    popups = [];
+    skids = [];
+    smoke = [];
+    patternQueue = [];
+    runSeed = nextRunSeed();
+    runRng = makeMulberry32(runSeed);
+    lastPattern = "";
+    isFirstPatternOfRun = true;
+    patternsSinceSwitchback = Math.floor(runRng() * 3);
+    segCounter = 0;
+    skidAccum = 0;
+    smokeAccum = 0;
+    trackDistFromStart = 0;
+    zoneDistAccum = 0;
+    firstZoneSpawned = false;
+    firstZoneThresholdMult = randRange(1.0, 1.5);
+    nextZoneDist = randRange(720, 1220);
+    zonesCleared = 0;
+    activeZoneSeg = null;
+    hideZoneModal();
+
+    // Fresh structural course personality & randomized pattern weights every run
+    runProfile = {
+      startHalfW: randRange(46, 61),
+      minHalfW: randRange(33, 41),
+      corridorCenter: randRange(-110, 110),
+      corridorHalf: randRange(360, 440),
+      patternWeights: {
+        sweeping_bend_pair: randRange(0.5, 2.0),
+        apex_double_turn: randRange(0.6, 2.2),
+        rhythmic_s_complex: randRange(0.6, 2.2),
+        pinch_apex_bend: randRange(0.6, 2.2),
+        offset_racing_line: randRange(0.5, 2.0)
+      }
+    };
+
+    // Clean ~1.4-1.6s opening straightaway flowing directly into the first racing bend
+    const launchLen = randRange(390, 445);
+    genX = 95 * INV_SQRT2;
+    genY = -95 * INV_SQRT2;
+    pushSegment(launchLen, -1, 74, true);
+    genDir = 1;
+    for (let i = 0; i < 30; i++) appendNextCorner();
+
+    car = {
+      x: 0,
+      y: 0,
+      vx: -BASE_SPEED * INV_SQRT2,
+      vy: BASE_SPEED * INV_SQRT2,
+      noseAngle: -DRIFT_ANGLE,
+      z: 0,
+      vz: 0,
+      fallScale: 1
+    };
+
+    // Seed initial twin skid marks behind start position just like Drift Boss launch
+    for (let d = 75; d >= 0; d -= 8) {
+      const px = d * INV_SQRT2;
+      const py = -d * INV_SQRT2;
+      skids.push(getRearTireWorldPositions(px, py, -DRIFT_ANGLE));
+    }
+
+    cam = { x: car.x, y: car.y };
+    distance = 0;
+    runElapsed = 0;
+    postZoneDistance = 0;
+    firstZoneReached = false;
+    speedTier = 0;
+    multiplier = 0.0;
+    speed = BASE_SPEED;
+    targetSpeed = BASE_SPEED;
+  }
+
+  function extendAndPruneTrack() {
+    while (genY < car.y + 1800) {
+      appendNextCorner();
+    }
+    while (segments.length > 6 && segments[0].by < car.y - 450) {
+      segments.shift();
+    }
+    while (skids.length > 460) {
+      skids.shift();
+    }
+  }
+
+  // Build exact, continuous, zero-divot mitered left & right track boundaries.
+  // Because consecutive segments are perpendicular (u_i _|_ u_{i+1}, v_i _|_ v_{i+1}),
+  // the exact intersection of adjacent left edges at corner P is P + w_i*v_i + w_{i+1}*v_{i+1},
+  // and right edges is P - w_i*v_i - w_{i+1}*v_{i+1}. Zero overhangs, zero indents!
+  function buildMiteredBoundaries(pad = 0) {
+    const n = segments.length;
+    if (n === 0) return { left: [], right: [] };
+    const left = new Array(n + 1);
+    const right = new Array(n + 1);
+
+    // Start cap (segment 0 back end)
+    {
+      const s0 = segments[0];
+      const ux = s0.dir * INV_SQRT2, uy = INV_SQRT2;
+      const vx = -uy, vy = ux;
+      const w0 = s0.halfW + pad;
+      left[0] = { x: s0.ax - ux * w0 + vx * w0, y: s0.ay - uy * w0 + vy * w0 };
+      right[0] = { x: s0.ax - ux * w0 - vx * w0, y: s0.ay - uy * w0 - vy * w0 };
+    }
+
+    // Exact 90-degree miter intersections between consecutive segments
+    for (let i = 0; i < n - 1; i++) {
+      const sA = segments[i];
+      const sB = segments[i + 1];
+      const vxA = -INV_SQRT2, vyA = sA.dir * INV_SQRT2;
+      const vxB = -INV_SQRT2, vyB = sB.dir * INV_SQRT2;
+      const wA = sA.halfW + pad;
+      const wB = sB.halfW + pad;
+      left[i + 1] = {
+        x: sA.bx + vxA * wA + vxB * wB,
+        y: sA.by + vyA * wA + vyB * wB
+      };
+      right[i + 1] = {
+        x: sA.bx - vxA * wA - vxB * wB,
+        y: sA.by - vyA * wA - vyB * wB
+      };
+    }
+
+    // End cap (last segment front end)
+    {
+      const sL = segments[n - 1];
+      const ux = sL.dir * INV_SQRT2, uy = INV_SQRT2;
+      const vx = -uy, vy = ux;
+      const wL = sL.halfW + pad;
+      left[n] = { x: sL.bx + ux * wL + vx * wL, y: sL.by + uy * wL + vy * wL };
+      right[n] = { x: sL.bx + ux * wL - vx * wL, y: sL.by + uy * wL - vy * wL };
+    }
+
+    return { left, right };
+  }
+
+  function pointInConvexQuad(px, py, a, b, c, d) {
+    const c1 = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+    const c2 = (c.x - b.x) * (py - b.y) - (c.y - b.y) * (px - b.x);
+    const c3 = (d.x - c.x) * (py - c.y) - (d.y - c.y) * (px - c.x);
+    const c4 = (a.x - d.x) * (py - d.y) - (a.y - d.y) * (px - d.x);
+    const hasNeg = (c1 < 0) || (c2 < 0) || (c3 < 0) || (c4 < 0);
+    const hasPos = (c1 > 0) || (c2 > 0) || (c3 > 0) || (c4 > 0);
+    return !(hasNeg && hasPos);
+  }
+
+  // Exact cliff-edge-only wipeout matching the continuous mitered track edges to the sub-pixel
+  function isInsideSquaredTrack(px, py) {
+    const { left, right } = buildMiteredBoundaries(3);
+    for (let i = 0; i < segments.length; i++) {
+      if (pointInConvexQuad(px, py, left[i], left[i + 1], right[i + 1], right[i])) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function getWagerValue() {
+    const v = parseFloat(wagerInput.value);
+    return Number.isFinite(v) && v > 0 ? v : 0.1;
+  }
+
+  function updateControlsUI() {
+    const payout = currentWager * multiplier;
+    const mText = `${multiplier.toFixed(2)}x`;
+    const pText = `Payout: ${payout.toFixed(2)} SOL`;
+    if (mText !== lastMultText) {
+      multDisplay.textContent = mText;
+      lastMultText = mText;
+    }
+    if (pText !== lastPayText) {
+      payoutDisplay.textContent = pText;
+      lastPayText = pText;
+    }
+
+    if (state === 'running') {
+      const txt = `NEXT GREEN ZONE · ${payout.toFixed(2)} SOL`;
+      if (txt !== lastBtnText) {
+        actionBtn.textContent = txt;
+        lastBtnText = txt;
+      }
+      actionBtn.classList.remove('cashout');
+      actionBtn.disabled = true;
+      wagerInput.disabled = true;
+    } else if (state === 'zone_pause') {
+      const txt = `PAUSED AT GREEN ZONE · ${multiplier.toFixed(2)}x`;
+      if (txt !== lastBtnText) {
+        actionBtn.textContent = txt;
+        lastBtnText = txt;
+      }
+      actionBtn.classList.add('cashout');
+      actionBtn.disabled = true;
+      wagerInput.disabled = true;
+    } else {
+      const w = getWagerValue();
+      const txt = `START RUN (${w.toFixed(2)} SOL)`;
+      if (txt !== lastBtnText) {
+        actionBtn.textContent = txt;
+        lastBtnText = txt;
+      }
+      actionBtn.classList.remove('cashout');
+      actionBtn.disabled = false;
+      wagerInput.disabled = false;
+    }
+  }
+
+  function showBanner(type, title, sub) {
+    banner.className = `banner show ${type}`;
+    bannerTitle.textContent = title;
+    bannerSub.textContent = sub;
+  }
+
+  function hideBanner() {
+    banner.className = 'banner';
+  }
+
+  function startRun() {
+    const w = getWagerValue();
+    if (w <= 0) return;
+    if (w > balance) {
+      if (balance < 0.01) {
+        balance = 10.0;
+      } else {
+        alert('Wager exceeds balance.');
+        return;
+      }
+    }
+    currentWager = w;
+    balance = Math.max(0, balance - currentWager);
+    updateBalanceUI();
+    hideBanner();
+    resetTrack();
+    activePointers.clear();
+    keyHeld = false;
+    holding = false;
+    state = 'running';
+    updateControlsUI();
+  }
+
+  function hideZoneModal() {
+    zoneModal.classList.remove('show');
+  }
+
+  function enterCashoutZone(seg) {
+    if (state !== 'running') return;
+    seg.zone.triggered = true;
+    activeZoneSeg = seg;
+    zonesCleared++;
+    firstZoneReached = true;
+    state = 'zone_pause';
+    activePointers.clear();
+    keyHeld = false;
+    holding = false;
+
+    const payout = currentWager * multiplier;
+    const profit = payout - currentWager;
+    const sign = profit >= 0 ? "+" : "";
+    zoneBadge.textContent = `CASHOUT ZONE #${zonesCleared}`;
+    zoneMult.textContent = `${multiplier.toFixed(2)}x`;
+    zoneSub.textContent = `Payout: ${payout.toFixed(2)} SOL (${sign}${profit.toFixed(2)} SOL)`;
+    zoneCashoutBtn.textContent = `CASH OUT (${payout.toFixed(2)} SOL)`;
+    zoneModal.classList.add('show');
+    updateControlsUI();
+  }
+
+  function continueFromZone() {
+    if (state !== 'zone_pause') return;
+    hideZoneModal();
+    activePointers.clear();
+    keyHeld = false;
+    // Align holding state cleanly to the segment's direction so resuming feels fair & smooth
+    const segDir = activeZoneSeg ? activeZoneSeg.dir : -1;
+    holding = (segDir === 1);
+    const axisAngle = segDir * DRIFT_ANGLE;
+    car.vx = Math.sin(axisAngle) * speed;
+    car.vy = Math.cos(axisAngle) * speed;
+    car.noseAngle = axisAngle;
+    lastTime = 0; // reset frame delta so there is zero physics jump on resume
+    state = 'running';
+    if (segDir === 1) {
+      // Gently release after a brief moment unless player holds; keep left as default no-hold
+      holding = false;
+    }
+    popups.push({ x: car.x, y: car.y + 18, text: 'PUSHING ON!', life: 0.85 });
+    updateControlsUI();
+  }
+
+  function cashOut() {
+    if (state !== 'running' && state !== 'zone_pause') return;
+    hideZoneModal();
+    state = 'won';
+    activePointers.clear();
+    keyHeld = false;
+    holding = false;
+    const payout = currentWager * multiplier;
+    const profit = payout - currentWager;
+    balance += payout;
+    updateBalanceUI();
+    const sign = profit >= 0 ? "+" : "";
+    showBanner('win', `CASHED OUT · ${multiplier.toFixed(2)}x`, `Payout ${payout.toFixed(2)} SOL (${sign}${profit.toFixed(2)} SOL)`);
+    updateControlsUI();
+  }
+
+  function bustRun() {
+    if (state !== 'running') return;
+    state = 'lost';
+    activePointers.clear();
+    keyHeld = false;
+    holding = false;
+    showBanner('lose', 'WIPED OUT', `Lost ${currentWager.toFixed(2)} SOL at ${multiplier.toFixed(2)}x`);
+    updateControlsUI();
+  }
+
+  // --- Controls ---
+  actionBtn.addEventListener('click', () => {
+    if (state === 'idle' || state === 'won' || state === 'lost') startRun();
+  });
+  zoneCashoutBtn.addEventListener('click', () => cashOut());
+  zoneContinueBtn.addEventListener('click', () => continueFromZone());
+
+  wagerInput.addEventListener('input', updateControlsUI);
+  document.querySelectorAll('.presets button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state === 'running') return;
+      wagerInput.value = btn.dataset.amt;
+      updateControlsUI();
+    });
+  });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, .zone-modal')) return;
+    if (state !== 'running') return;
+    e.preventDefault();
+    activePointers.add(e.pointerId);
+    syncHoldState();
+  });
+  function releasePointer(e) {
+    if (activePointers.delete(e.pointerId)) syncHoldState();
+  }
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
+  window.addEventListener('blur', () => {
+    activePointers.clear();
+    keyHeld = false;
+    syncHoldState();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (state === 'running') {
+        keyHeld = true;
+        syncHoldState();
+      } else if (state === 'zone_pause') {
+        continueFromZone();
+      } else {
+        startRun();
+      }
+    } else if ((e.code === 'KeyC' || e.code === 'Enter') && state === 'zone_pause') {
+      e.preventDefault();
+      cashOut();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      keyHeld = false;
+      syncHoldState();
+    }
+  });
+
+  // --- Isometric 3D Rendering ---
+  let viewW = 0;
+  let viewH = 0;
+  let isoScale = 1.25;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = stage.clientWidth;
+    viewH = stage.clientHeight;
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Responsive close-up isometric zoom matching Drift Boss framing (1 to 1.5 turns lookahead)
+    const minDim = Math.min(viewW, viewH);
+    isoScale = Math.max(1.08, Math.min(1.48, minDim / 315));
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Orthographic 3D isometric projection:
+  // wx, wy = ground plane; wz = vertical height (+up, -down off cliff)
+  function worldToIso(wx, wy, wz = 0) {
+    return {
+      x: viewW * 0.5 + (wx - cam.x) * isoScale,
+      y: viewH * 0.54 - (wy - cam.y) * (isoScale * ISO_Y_SQUASH) - wz * isoScale
+    };
+  }
+
+  function fillPoly(pts, fill, stroke = null, lineWidth = 1) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function drawRoad() {
+    const n = segments.length;
+    if (n === 0) return;
+
+    const { left, right } = buildMiteredBoundaries(0);
+    const leftTop = new Array(n + 1);
+    const rightTop = new Array(n + 1);
+    const leftBot = new Array(n + 1);
+    const rightBot = new Array(n + 1);
+
+    for (let i = 0; i <= n; i++) {
+      leftTop[i] = worldToIso(left[i].x, left[i].y, 0);
+      rightTop[i] = worldToIso(right[i].x, right[i].y, 0);
+      leftBot[i] = worldToIso(left[i].x, left[i].y, -ROAD_DEPTH);
+      rightBot[i] = worldToIso(right[i].x, right[i].y, -ROAD_DEPTH);
+    }
+
+    // Determine visible segment index range
+    const margin = 240;
+    let firstVis = n, lastVis = -1;
+    for (let i = 0; i < n; i++) {
+      const minY = Math.min(leftTop[i].y, leftTop[i + 1].y, rightTop[i].y, rightTop[i + 1].y);
+      const maxY = Math.max(leftBot[i].y, leftBot[i + 1].y, rightBot[i].y, rightBot[i + 1].y);
+      if (maxY < -margin || minY > viewH + margin) continue;
+      if (i < firstVis) firstVis = i;
+      if (i > lastVis) lastVis = i;
+    }
+    if (lastVis < firstVis) return;
+
+    // PASS 1: Clean Continuous 3D Extruded Cliff Walls (front-facing outer walls only, back-to-front)
+    // On dir === -1 (up-left), the left boundary faces the viewer (front-left cliff wall).
+    // On dir === +1 (up-right), the right boundary faces the viewer (front-right cliff wall).
+    for (let i = lastVis; i >= firstVis; i--) {
+      const s = segments[i];
+      if (s.dir === -1) {
+        fillPoly([leftTop[i], leftTop[i + 1], leftBot[i + 1], leftBot[i]], '#281a4a');
+        // Subtle vertical depth shading at far right edge if exposed
+        fillPoly([rightTop[i], rightTop[i + 1], rightBot[i + 1], rightBot[i]], '#1b1233');
+      } else {
+        fillPoly([leftTop[i], leftTop[i + 1], leftBot[i + 1], leftBot[i]], '#1b1233');
+        fillPoly([rightTop[i], rightTop[i + 1], rightBot[i + 1], rightBot[i]], '#231642');
+      }
+    }
+
+    // PASS 2: Single Continuous Track Deck Polygon (zero interior seams, zero divots!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(leftTop[firstVis].x, leftTop[firstVis].y);
+    for (let i = firstVis + 1; i <= lastVis + 1; i++) {
+      ctx.lineTo(leftTop[i].x, leftTop[i].y);
+    }
+    for (let i = lastVis + 1; i >= firstVis; i--) {
+      ctx.lineTo(rightTop[i].x, rightTop[i].y);
+    }
+    ctx.closePath();
+    // Single flat pure solid black track surface
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+
+    // Clip green Cash-Out Zones cleanly inside the continuous track silhouette
+    ctx.clip();
+
+    // PASS 3: Glowing Solana Green Cash-Out Zones (clipped cleanly to the track edges)
+    const pulse = 0.84 + 0.16 * Math.sin(performance.now() * 0.006);
+    for (let i = lastVis; i >= firstVis; i--) {
+      const s = segments[i];
+      if (!s.zone) continue;
+      const z = s.zone;
+      const ux = s.dir * INV_SQRT2;
+      const uy = INV_SQRT2;
+      const vx = -uy;
+      const vy = ux;
+      const hw = s.halfW - 1.5;
+
+      const p0 = worldToIso(s.ax + ux * z.start + vx * hw, s.ay + uy * z.start + vy * hw, 0.15);
+      const p1 = worldToIso(s.ax + ux * z.end + vx * hw, s.ay + uy * z.end + vy * hw, 0.15);
+      const p2 = worldToIso(s.ax + ux * z.end - vx * hw, s.ay + uy * z.end - vy * hw, 0.15);
+      const p3 = worldToIso(s.ax + ux * z.start - vx * hw, s.ay + uy * z.start - vy * hw, 0.15);
+
+      const padFill = z.triggered
+        ? 'rgba(20, 241, 149, 0.14)'
+        : `rgba(20, 241, 149, ${(0.32 * pulse).toFixed(3)})`;
+      const borderCol = z.triggered ? 'rgba(20, 241, 149, 0.35)' : '#14f195';
+      fillPoly([p0, p1, p2, p3], padFill, borderCol, z.triggered ? 1.2 : 2.2);
+
+      if (!z.triggered) {
+        const mid = (z.start + z.end) * 0.5;
+        const center = worldToIso(s.ax + ux * mid, s.ay + uy * mid, 0.3);
+        const ahead = worldToIso(s.ax + ux * (mid + 12), s.ay + uy * (mid + 12), 0.3);
+        const ang = Math.atan2(ahead.y - center.y, ahead.x - center.x);
+        ctx.save();
+        ctx.translate(center.x, center.y);
+        ctx.rotate(ang);
+        ctx.font = `900 ${Math.round(9.5 * isoScale)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#d8fdf0';
+        ctx.fillText('CASH OUT', 0, 0);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+
+    // PASS 5: Razor-Sharp Continuous Solana Purple Outer Edge Trim along Left & Right Boundaries
+    ctx.save();
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = Math.max(2.6, 3.0 * isoScale);
+    ctx.lineJoin = 'miter';
+    ctx.lineCap = 'butt';
+
+    ctx.beginPath();
+    ctx.moveTo(leftTop[firstVis].x, leftTop[firstVis].y);
+    for (let i = firstVis + 1; i <= lastVis + 1; i++) {
+      ctx.lineTo(leftTop[i].x, leftTop[i].y);
+    }
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(rightTop[firstVis].x, rightTop[firstVis].y);
+    for (let i = firstVis + 1; i <= lastVis + 1; i++) {
+      ctx.lineTo(rightTop[i].x, rightTop[i].y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSkidMarks() {
+    if (skids.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(112, 92, 156, 0.46)';
+    ctx.lineWidth = Math.max(4.0, 4.8 * isoScale);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Left rear tire track
+    ctx.beginPath();
+    for (let i = 0; i < skids.length; i++) {
+      const p = worldToIso(skids[i].lx, skids[i].ly, 0.2);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+
+    // Right rear tire track
+    ctx.beginPath();
+    for (let i = 0; i < skids.length; i++) {
+      const p = worldToIso(skids[i].rx, skids[i].ry, 0.2);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSmoke() {
+    if (smoke.length === 0) return;
+    ctx.save();
+    for (const m of smoke) {
+      const p = worldToIso(m.x, m.y, m.z);
+      const t = Math.max(0, m.life / m.maxLife);
+      ctx.globalAlpha = t * 0.48;
+      ctx.fillStyle = '#d8fdf0';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, m.r * isoScale * (1.85 - 0.85 * t), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Helper to render an extruded 3D box in car-local coordinates projected through worldToIso
+  function drawCarBox(cx, cy, cz, heading, scale, x0, x1, y0, y1, z0, z1, colors) {
+    const fx = Math.sin(heading);
+    const fy = Math.cos(heading);
+    const rx = fy;
+    const ry = -fx;
+
+    function pt(lx, ly, lz) {
+      const wx = cx + (rx * lx + fx * ly) * scale;
+      const wy = cy + (ry * lx + fy * ly) * scale;
+      const wz = cz + lz * scale;
+      return worldToIso(wx, wy, wz);
+    }
+
+    // 8 corners: 0..3 bottom, 4..7 top
+    const b0 = pt(x0, y0, z0), b1 = pt(x1, y0, z0), b2 = pt(x1, y1, z0), b3 = pt(x0, y1, z0);
+    const t0 = pt(x0, y0, z1), t1 = pt(x1, y0, z1), t2 = pt(x1, y1, z1), t3 = pt(x0, y1, z1);
+
+    // Draw side faces sorted back-to-front by their screen Y center
+    const sides = [
+      { pts: [b0, b1, t1, t0], color: colors.rear },
+      { pts: [b1, b2, t2, t1], color: colors.right },
+      { pts: [b2, b3, t3, t2], color: colors.front },
+      { pts: [b3, b0, t0, t3], color: colors.left }
+    ];
+    sides.sort((a, b) => {
+      const ay = (a.pts[0].y + a.pts[1].y + a.pts[2].y + a.pts[3].y) * 0.25;
+      const by = (b.pts[0].y + b.pts[1].y + b.pts[2].y + b.pts[3].y) * 0.25;
+      return ay - by;
+    });
+    for (const s of sides) {
+      fillPoly(s.pts, s.color, colors.stroke || null, 0.8);
+    }
+    // Top roof face
+    fillPoly([t0, t1, t2, t3], colors.top, colors.stroke || null, 0.8);
+    return { t0, t1, t2, t3, pt };
+  }
+
+  function drawCar() {
+    const sc = car.fallScale;
+    const h = car.noseAngle;
+
+    // Ground shadow only while on or near the track
+    if (car.z > -18) {
+      const fx = Math.sin(h), fy = Math.cos(h);
+      const rx = fy, ry = -fx;
+      const shPts = [
+        worldToIso(car.x + (rx * -12 + fx * -19), car.y + (ry * -12 + fy * -19), 0.1),
+        worldToIso(car.x + (rx * 12 + fx * -19), car.y + (ry * 12 + fy * -19), 0.1),
+        worldToIso(car.x + (rx * 12 + fx * 19), car.y + (ry * 12 + fy * 19), 0.1),
+        worldToIso(car.x + (rx * -12 + fx * 19), car.y + (ry * -12 + fy * 19), 0.1)
+      ];
+      fillPoly(shPts, 'rgba(0, 0, 0, 0.42)');
+    }
+
+    // 4 low-poly dark wheels
+    const wheelColors = { top: '#111827', left: '#0b0f19', right: '#0b0f19', front: '#0b0f19', rear: '#0b0f19' };
+    drawCarBox(car.x, car.y, car.z, h, sc, -11.5, -8.5, -13, -6, 0, 5.2, wheelColors);
+    drawCarBox(car.x, car.y, car.z, h, sc, 8.5, 11.5, -13, -6, 0, 5.2, wheelColors);
+    drawCarBox(car.x, car.y, car.z, h, sc, -11.5, -8.5, 6, 13, 0, 5.2, wheelColors);
+    drawCarBox(car.x, car.y, car.z, h, sc, 8.5, 11.5, 6, 13, 0, 5.2, wheelColors);
+
+    // Lower 3D Chassis (Solana Green)
+    const body = drawCarBox(car.x, car.y, car.z, h, sc, -10.5, 10.5, -18, 18, 2.2, 9.5, {
+      top: '#14f195',
+      left: '#0ec97b',
+      right: '#0aa364',
+      front: '#10d884',
+      rear: '#0a8a55',
+      stroke: '#064e3b'
+    });
+
+    // Subtle racing stripe along hood & trunk
+    fillPoly([
+      body.pt(-3.2, -17.5, 9.6), body.pt(-1.0, -17.5, 9.6),
+      body.pt(-1.0, 17.5, 9.6), body.pt(-3.2, 17.5, 9.6)
+    ], 'rgba(255,255,255,0.85)');
+    fillPoly([
+      body.pt(1.0, -17.5, 9.6), body.pt(3.2, -17.5, 9.6),
+      body.pt(3.2, 17.5, 9.6), body.pt(1.0, 17.5, 9.6)
+    ], 'rgba(255,255,255,0.85)');
+
+    // Upper 3D Cabin & Dark Tinted Glass
+    const cabin = drawCarBox(car.x, car.y, car.z, h, sc, -8.2, 8.2, -9.5, 7.5, 9.5, 16.5, {
+      top: '#14f195',
+      left: '#121826',
+      right: '#0f1420',
+      front: '#1e293b',
+      rear: '#161f30',
+      stroke: '#064e3b'
+    });
+
+    // Twin racing stripes on roof
+    fillPoly([
+      cabin.pt(-3.0, -9.0, 16.65), cabin.pt(-0.9, -9.0, 16.65),
+      cabin.pt(-0.9, 7.0, 16.65), cabin.pt(-3.0, 7.0, 16.65)
+    ], 'rgba(255,255,255,0.9)');
+    fillPoly([
+      cabin.pt(0.9, -9.0, 16.65), cabin.pt(3.0, -9.0, 16.65),
+      cabin.pt(3.0, 7.0, 16.65), cabin.pt(0.9, 7.0, 16.65)
+    ], 'rgba(255,255,255,0.9)');
+
+    // Taillights (crimson glow on rear bumper)
+    fillPoly([
+      body.pt(-8.8, -18.2, 5.0), body.pt(-4.8, -18.2, 5.0),
+      body.pt(-4.8, -18.2, 7.6), body.pt(-8.8, -18.2, 7.6)
+    ], '#ff4d6d');
+    fillPoly([
+      body.pt(4.8, -18.2, 5.0), body.pt(8.8, -18.2, 5.0),
+      body.pt(8.8, -18.2, 7.6), body.pt(4.8, -18.2, 7.6)
+    ], '#ff4d6d');
+  }
+
+  // 3D Isometric START Arch straddling the launch straightaway (like Drift Boss)
+  function drawStartArch() {
+    const first = segments[0];
+    if (!first || !first.isStart) return;
+    // Place arch slightly ahead of origin along the -45 deg launch axis
+    const ux = -INV_SQRT2, uy = INV_SQRT2;
+    const vx = -uy, vy = ux;
+    const cx = ux * 36;
+    const cy = uy * 36;
+    const hw = first.halfW - 2;
+    const postH = 44;
+    const bannerH = 18;
+
+    const lBot = worldToIso(cx + vx * hw, cy + vy * hw, 0);
+    const lTop = worldToIso(cx + vx * hw, cy + vy * hw, postH + bannerH);
+    const rBot = worldToIso(cx - vx * hw, cy - vy * hw, 0);
+    const rTop = worldToIso(cx - vx * hw, cy - vy * hw, postH + bannerH);
+    if (Math.min(lBot.y, rBot.y) > viewH + 140 || Math.max(lTop.y, rTop.y) < -140) return;
+
+    const lMid = worldToIso(cx + vx * hw, cy + vy * hw, postH);
+    const rMid = worldToIso(cx - vx * hw, cy - vy * hw, postH);
+
+    // Pillars
+    ctx.save();
+    ctx.strokeStyle = '#9945ff';
+    ctx.lineWidth = 5 * isoScale;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lBot.x, lBot.y);
+    ctx.lineTo(lTop.x, lTop.y);
+    ctx.moveTo(rBot.x, rBot.y);
+    ctx.lineTo(rTop.x, rTop.y);
+    ctx.stroke();
+
+    // Overhead Banner Slab
+    fillPoly([lMid, rMid, rTop, lTop], '#18132b', '#9945ff', 1.6);
+
+    // Skewed START lettering aligned along the isometric crossbar
+    const mx = (lMid.x + rMid.x + rTop.x + lTop.x) * 0.25;
+    const my = (lMid.y + rMid.y + rTop.y + lTop.y) * 0.25;
+    const ang = Math.atan2(rMid.y - lMid.y, rMid.x - lMid.x);
+    ctx.translate(mx, my);
+    ctx.rotate(ang);
+    ctx.font = `900 ${Math.round(14 * isoScale)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#14f195';
+    ctx.fillText('START', 0, 1);
+    ctx.restore();
+  }
+
+  function drawPopups() {
+    for (const pop of popups) {
+      const p = worldToIso(pop.x, pop.y, 26);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, pop.life / 0.75));
+      ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#14f195';
+      ctx.fillText(pop.text, p.x, p.y - (1 - pop.life) * 20);
+      ctx.restore();
+    }
+  }
+
+  function stepPhysics(dt) {
+    if (state === 'running') {
+      // Smoothly ease speed toward targetSpeed (+18% per multiplier milestone)
+      const spdAlpha = 1 - Math.exp(-12 * dt);
+      speed += (targetSpeed - speed) * spdAlpha;
+      const speedRatio = speed / BASE_SPEED;
+
+      // TRUE DRIFT BOSS PHYSICS:
+      // 1) Target travel vector is exact -45 deg (release) or +45 deg (hold).
+      //    Velocity blends into target direction with real lateral momentum carry,
+      //    creating smooth curved corner arcs instead of robotic instant pivots.
+      const targetDirAngle = holding ? DRIFT_ANGLE : -DRIFT_ANGLE;
+      const targetVx = Math.sin(targetDirAngle) * speed;
+      const targetVy = Math.cos(targetDirAngle) * speed;
+      // Stronger sideways momentum carry through 90-deg corners while staying fully steerable
+      const gripRate = 7.6 * Math.pow(speedRatio, 0.92);
+      const velAlpha = 1 - Math.exp(-gripRate * dt);
+      car.vx += (targetVx - car.vx) * velAlpha;
+      car.vy += (targetVy - car.vy) * velAlpha;
+
+      // Maintain crisp constant forward speed magnitude during the slide
+      const curSpd = Math.hypot(car.vx, car.vy) || 1;
+      car.vx = (car.vx / curSpd) * speed;
+      car.vy = (car.vy / curSpd) * speed;
+
+      // 2) Aggressive Drift Boss slip angle: nose snaps fast into a deep sideways drift
+      //    angle (up to ~32 deg past travel axis) with a subtle sustained drift stance
+      const travelAngle = Math.atan2(car.vx, car.vy);
+      const slipDelta = targetDirAngle - travelAngle;
+      const baseStance = holding ? 0.11 : -0.11;
+      const slipKick = Math.max(-0.56, Math.min(0.56, slipDelta * 0.72 + baseStance));
+      const desiredNose = targetDirAngle + slipKick;
+      const snapAlpha = 1 - Math.exp(-32 * dt);
+      car.noseAngle += (desiredNose - car.noseAngle) * snapAlpha;
+
+      // Integrate position
+      const dx = car.vx * dt;
+      const dy = car.vy * dt;
+      car.x += dx;
+      car.y += dy;
+      const stepDist = Math.hypot(dx, dy);
+      distance += stepDist;
+      if (firstZoneReached) {
+        postZoneDistance += stepDist;
+      }
+
+      // Continuous bold dual rear-tire skid marks
+      skidAccum += stepDist;
+      if (skidAccum >= 3.8) {
+        skidAccum = 0;
+        skids.push(getRearTireWorldPositions(car.x, car.y, car.noseAngle));
+      }
+
+      // Amplified billowing drift smoke from both rear tires during corner slides
+      const slideIntensity = Math.min(1, Math.abs(slipDelta) / 0.55);
+      const isDriftingHard = Math.abs(slipDelta) > 0.06;
+      smokeAccum += dt * (isDriftingHard ? (55 + 45 * slideIntensity) : 12);
+      while (smokeAccum >= 1) {
+        smokeAccum -= 1;
+        const tires = getRearTireWorldPositions(car.x, car.y, car.noseAngle);
+        const emitBoth = isDriftingHard && Math.random() < 0.65;
+        const pts = emitBoth
+          ? [{ x: tires.lx, y: tires.ly }, { x: tires.rx, y: tires.ry }]
+          : [Math.random() < 0.5 ? { x: tires.lx, y: tires.ly } : { x: tires.rx, y: tires.ry }];
+        for (const pt of pts) {
+          const life = isDriftingHard ? (0.55 + Math.random() * 0.18) : 0.38;
+          smoke.push({
+            x: pt.x + (Math.random() - 0.5) * 6,
+            y: pt.y + (Math.random() - 0.5) * 6,
+            z: 2.5 + Math.random() * 2.5,
+            vx: -car.vx * 0.12 + (Math.random() - 0.5) * 28,
+            vy: -car.vy * 0.12 + (Math.random() - 0.5) * 28,
+            vz: 16 + Math.random() * 18,
+            r: isDriftingHard ? (6.8 + Math.random() * 5.2 * (0.6 + slideIntensity)) : (3.0 + Math.random() * 2.0),
+            life,
+            maxLife: life
+          });
+        }
+      }
+
+      runElapsed += dt;
+      multiplier = distance * MULT_PER_PX;
+      extendAndPruneTrack();
+
+      // Early speed ramp (+10% at 1x, +9% at 2x, tapering to hard cap at 5x) — zero extra acceleration past 5x
+      const nextTier = Math.max(0, Math.floor(multiplier));
+      if (nextTier > speedTier) {
+        speedTier = nextTier;
+        targetSpeed = targetSpeedForMilestone(speedTier);
+        const pct = speedBumpPctForMilestone(speedTier);
+        const label = pct > 0
+          ? (speedTier === 5 ? `5X · MAX SPEED!` : `${speedTier}X · +${pct}% SPEED!`)
+          : `${speedTier}X!`;
+        popups.push({ x: car.x, y: car.y + 18, text: label, life: 0.9 });
+      }
+
+      // Clean cliff-edge-only wipeout: exact squared-off 90-degree track boundary
+      if (!isInsideSquaredTrack(car.x, car.y)) {
+        bustRun();
+      } else {
+        // Check if car drove into an active green Cash-Out Zone (every visible zone reliably triggers & pauses)
+        for (let i = 0; i < segments.length; i++) {
+          const s = segments[i];
+          if (!s.zone || s.zone.triggered) continue;
+          const ux = s.dir * INV_SQRT2;
+          const uy = INV_SQRT2;
+          const vx = -uy;
+          const vy = ux;
+          const dxz = car.x - s.ax;
+          const dyz = car.y - s.ay;
+          const along = dxz * ux + dyz * uy;
+          const across = Math.abs(dxz * vx + dyz * vy);
+          if (along >= s.zone.start - 6 && along <= s.zone.end + 6 && across <= s.halfW + 12) {
+            enterCashoutZone(s);
+            break;
+          }
+        }
+      }
+    } else if (state === 'lost') {
+      // Drift Boss fall: drops straight down into the void maintaining heading & shrinking slightly
+      car.vz -= 780 * dt;
+      car.z += car.vz * dt;
+      car.x += car.vx * 0.25 * dt;
+      car.y += car.vy * 0.25 * dt;
+      car.fallScale = Math.max(0.55, 1 + car.z / 420);
+    }
+
+    // Update smoke & popups
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const m = smoke[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.z += m.vz * dt;
+      m.life -= dt;
+      if (m.life <= 0) smoke.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      popups[i].life -= dt;
+      if (popups[i].life <= 0) popups.splice(i, 1);
+    }
+
+    // Rigidly locked Drift Boss isometric camera (slight forward lead so 1-1.5 turns stay visible)
+    const leadY = 38;
+    if (state === 'running' || state === 'zone_pause' || state === 'idle' || state === 'won') {
+      cam.x = car.x;
+      cam.y = car.y + leadY;
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, viewW, viewH);
+    drawRoad();
+    drawSkidMarks();
+    drawSmoke();
+    if (car.z >= 0) {
+      drawCar();
+      drawStartArch();
+    } else {
+      // When fallen below deck, draw car falling into the void behind/below the track
+      drawStartArch();
+      drawCar();
+    }
+    drawPopups();
+  }
+
+  function tick(ts) {
+    if (!lastTime) lastTime = ts;
+    let frameDt = Math.min((ts - lastTime) / 1000, 0.05);
+    lastTime = ts;
+
+    // 120Hz physics sub-stepping for butter-smooth steering & drift trails
+    const subStep = 1 / 120;
+    while (frameDt > 0) {
+      const step = Math.min(frameDt, subStep);
+      stepPhysics(step);
+      frameDt -= step;
+    }
+
+    if (state === 'running') updateControlsUI();
+    render();
+    requestAnimationFrame(tick);
+  }
+
+  resetTrack();
+  updateBalanceUI();
+  updateControlsUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
